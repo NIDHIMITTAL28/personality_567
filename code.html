@@ -1,0 +1,1541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Personality Test</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --primary-color: #4f46e5;
+            --secondary-color: #a5b4fc;
+        }
+        
+        .dark {
+            --primary-color: #6366f1;
+            --secondary-color: #818cf8;
+            --bg-color: #1e293b;
+            --text-color: #f8fafc;
+            --card-bg: #334155;
+        }
+        
+        body {
+            background-color: var(--bg-color, #f1f5f9);
+            color: var(--text-color, #1e293b);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: #4338ca;
+        }
+        
+        .progress-bar {
+            height: 8px;
+            background-color: var(--secondary-color);
+            transition: width 0.5s ease;
+        }
+        
+        .content-section {
+            display: none;
+        }
+        
+        .active-section {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .personality-card {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        
+        .personality-trait {
+            display: inline-flex;
+            align-items: center;
+            margin: 0.5rem;
+            padding: 0.5rem 1rem;
+            background-color: rgba(255,255,255,0.1);
+            border-radius: 999px;
+        }
+        
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 1rem;
+            background-color: #10b981;
+            color: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s ease;
+        }
+        
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+        
+        .timer {
+            font-family: monospace;
+            font-size: 1.2rem;
+        }
+        
+        .timer-warning {
+            color: #ef4444;
+            animation: pulse 1s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4">
+    <!-- Theme Toggle -->
+    <button id="theme-toggle" class="absolute top-4 right-4 p-2 rounded-full bg-gray-200 dark:bg-gray-700">
+        <span id="theme-icon">🌙</span>
+    </button>
+
+    <!-- Main Container -->
+    <div class="w-full max-w-3xl mx-auto">
+        <!-- Login Section -->
+        <div id="login-section" class="content-section active-section bg-white dark:bg-gray-800 p-8 rounded-xl shadow-lg">
+            <div class="text-center mb-8">
+                <h1 class="text-3xl font-bold text-gray-800 dark:text-white mb-2">Personality Test</h1>
+                <p class="text-gray-600 dark:text-gray-300">Discover your personality type in just 10 minutes</p>
+            </div>
+            
+            <form id="login-form" class="space-y-4">
+                <div>
+                    <label for="username" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Username</label>
+                    <input type="text" id="username" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600" required>
+                </div>
+                
+                <div>
+                    <label for="password" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Password</label>
+                    <input type="password" id="password" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600" required>
+                </div>
+                
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center">
+                        <input id="remember-me" type="checkbox" class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded">
+                        <label for="remember-me" class="ml-2 block text-sm text-gray-700 dark:text-gray-300">Remember me</label>
+                    </div>
+                    
+                    <a href="#" class="text-sm text-indigo-600 hover:text-indigo-500 dark:text-indigo-400">Forgot password?</a>
+                </div>
+                
+                <button type="submit" class="w-full btn-primary py-2 px-4 rounded-lg font-medium transition duration-300">Sign In</button>
+                
+                <div class="text-center text-sm text-gray-600 dark:text-gray-400">
+                    Don't have an account? <a href="#" id="show-signup" class="text-indigo-600 dark:text-indigo-400 hover:underline">Sign up</a>
+                </div>
+            </form>
+            
+            <form id="signup-form" class="hidden space-y-4">
+                <div>
+                    <label for="new-username" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Username</label>
+                    <input type="text" id="new-username" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600" required>
+                </div>
+                
+                <div>
+                    <label for="new-password" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Password</label>
+                    <input type="password" id="new-password" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600" required>
+                </div>
+                
+                <div>
+                    <label for="confirm-password" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Confirm Password</label>
+                    <input type="password" id="confirm-password" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600" required>
+                </div>
+                
+                <button type="submit" class="w-full btn-primary py-2 px-4 rounded-lg font-medium transition duration-300">Create Account</button>
+                
+                <div class="text-center text-sm text-gray-600 dark:text-gray-400">
+                    Already have an account? <a href="#" id="show-login" class="text-indigo-600 dark:text-indigo-400 hover:underline">Sign in</a>
+                </div>
+            </form>
+            
+            <div id="login-error" class="mt-4 text-sm text-red-600 text-center hidden"></div>
+        </div>
+        
+        <!-- Welcome Section -->
+        <div id="welcome-section" class="content-section bg-white dark:bg-gray-800 p-8 rounded-xl shadow-lg">
+            <div class="text-center">
+                <img src="https://placehold.co/200x200" alt="Illustration of a personality assessment with different character traits represented by diverse people standing in a circle" class="mx-auto mb-6 rounded-full h-40 w-40 object-cover">
+                <h2 class="text-2xl font-bold text-gray-800 dark:text-white mb-2">Welcome to the Personality Test!</h2>
+                <p class="text-gray-600 dark:text-gray-300 mb-6">This test will help you discover your personality type based on 15 simple questions. The test will take about 10 minutes to complete.</p>
+                
+                <div class="mb-6 text-left">
+                    <h3 class="font-semibold text-gray-800 dark:text-white mb-2">What you'll learn:</h3>
+                    <ul class="space-y-2 text-gray-600 dark:text-gray-300">
+                        <li class="flex items-center">
+                            <svg class="w-5 h-5 mr-2 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                            </svg>
+                            Your personality type (e.g., INTJ, ENFP)
+                        </li>
+                        <li class="flex items-center">
+                            <svg class="w-5 h-5 mr-2 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                            </svg>
+                            Detailed description of your traits
+                        </li>
+                        <li class="flex items-center">
+                            <svg class="w-5 h-5 mr-2 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                            </svg>
+                            Career suggestions that match your personality
+                        </li>
+                        <li class="flex items-center">
+                            <svg class="w-5 h-5 mr-2 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                            </svg>
+                            Famous people who share your personality
+                        </li>
+                    </ul>
+                </div>
+                
+                <div class="flex items-center justify-center space-x-4">
+                    <button id="start-quiz" class="btn-primary py-2 px-6 rounded-lg font-medium transition duration-300">Start Test</button>
+                    <button id="logout-btn" class="py-2 px-4 border border-gray-300 rounded-lg font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition duration-300">Logout</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Quiz Section -->
+        <div id="quiz-section" class="content-section bg-white dark:bg-gray-800 p-6 rounded-xl shadow-lg">
+            <div class="flex justify-between items-center mb-4">
+                <div class="timer">10:00</div>
+                <div class="text-sm text-gray-600 dark:text-gray-400">
+                    Question <span id="current-question">1</span> of 15
+                </div>
+            </div>
+            
+            <div class="w-full bg-gray-200 rounded-full h-2.5 mb-6 dark:bg-gray-700">
+                <div id="quiz-progress" class="progress-bar h-2.5 rounded-full" style="width: 0%"></div>
+            </div>
+            
+            <h3 id="question-text" class="text-xl font-semibold text-gray-800 dark:text-white mb-6"></h3>
+            
+            <div id="options-container" class="space-y-3 mb-6"></div>
+            
+            <div class="flex justify-between">
+                <button id="prev-btn" class="py-2 px-4 border border-gray-300 rounded-lg font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition duration-300 hidden">Previous</button>
+                <button id="next-btn" class="ml-auto btn-primary py-2 px-6 rounded-lg font-medium transition duration-300">Next</button>
+            </div>
+        </div>
+        
+        <!-- Results Section -->
+        <div id="results-section" class="content-section">
+            <div class="personality-card text-white p-8 rounded-xl mb-8">
+                <div class="flex flex-col md:flex-row items-center mb-6">
+                    <img src="https://placehold.co/200x200" alt="Symbol representing a specific personality type with colors matching the individual's traits" class="w-32 h-32 rounded-full border-4 border-white mr-0 md:mr-6 mb-4 md:mb-0">
+                    <div>
+                        <h2 class="text-3xl font-bold mb-2" id="result-title">Your Personality: <span id="personality-type">ENFP</span></h2>
+                        <p class="text-xl" id="personality-subtitle">"The Campaigner"</p>
+                    </div>
+                </div>
+                
+                <div class="flex flex-wrap justify-center mb-6" id="traits-container">
+                    <!-- Traits will be inserted here -->
+                </div>
+                
+                <blockquote class="text-center italic mb-6 px-4" id="personality-quote">
+                    "Your work is going to fill a large part of your life, and the only way to be truly satisfied is to do what you believe is great work."
+                </blockquote>
+            </div>
+            
+            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 mb-8">
+                <h3 class="text-xl font-semibold text-gray-800 dark:text-white mb-4">💡 About This Personality Type</h3>
+                <p class="text-gray-600 dark:text-gray-300 mb-4" id="personality-description">
+                    ENFPs are enthusiastic, creative, and sociable free spirits who can always find a reason to smile. These lively, word-slinging personalities love helping others see life as an exciting journey full of possibilities.
+                </p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                    <div>
+                        <h4 class="font-semibold text-gray-800 dark:text-white mb-2 flex items-center">
+                            <svg class="w-5 h-5 mr-2 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                            </svg>
+                            Strengths
+                        </h4>
+                        <ul class="space-y-2 text-gray-600 dark:text-gray-300" id="strengths-list">
+                            <!-- Strengths will be inserted here -->
+                        </ul>
+                    </div>
+                    
+                    <div>
+                        <h4 class="font-semibold text-gray-800 dark:text-white mb-2 flex items-center">
+                            <svg class="w-5 h-5 mr-2 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                            </svg>
+                            Weaknesses
+                        </h4>
+                        <ul class="space-y-2 text-gray-600 dark:text-gray-300" id="weaknesses-list">
+                            <!-- Weaknesses will be inserted here -->
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="mb-6">
+                    <h4 class="font-semibold text-gray-800 dark:text-white mb-3 flex items-center">
+                        <svg class="w-5 h-5 mr-2 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        Time Management Tips
+                    </h4>
+                    <p class="text-gray-600 dark:text-gray-300" id="time-management-tips">
+                        ENFPs may struggle with follow-through. Try breaking projects into smaller tasks, setting deadlines, and using reminders to stay on track.
+                    </p>
+                </div>
+                
+                <div class="mb-6">
+                    <h4 class="font-semibold text-gray-800 dark:text-white mb-3">🌐 Famous People With This Personality</h4>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4" id="famous-people">
+                        <!-- Famous people will be inserted here -->
+                    </div>
+                </div>
+                
+                <div>
+                    <h4 class="font-semibold text-gray-800 dark:text-white mb-3">🎯 Ideal Careers</h4>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4" id="careers">
+                        <!-- Careers will be inserted here -->
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex flex-col sm:flex-row justify-center gap-4">
+                <button id="retake-btn" class="btn-primary py-2 px-6 rounded-lg font-medium transition duration-300">Retake Test</button>
+                <button id="download-btn" class="py-2 px-6 border border-gray-300 rounded-lg font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition duration-300">Download Results</button>
+                <button id="logout-btn-2" class="py-2 px-6 border border-gray-300 rounded-lg font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition duration-300">Logout</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Toast Notification -->
+    <div id="toast" class="toast">
+        <div class="flex items-center">
+            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+            </svg>
+            <span id="toast-message">Test submitted successfully!</span>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const loginSection = document.getElementById('login-section');
+        const welcomeSection = document.getElementById('welcome-section');
+        const quizSection = document.getElementById('quiz-section');
+        const resultsSection = document.getElementById('results-section');
+        
+        const loginForm = document.getElementById('login-form');
+        const signupForm = document.getElementById('signup-form');
+        const showSignup = document.getElementById('show-signup');
+        const showLogin = document.getElementById('show-login');
+        const startQuizBtn = document.getElementById('start-quiz');
+        const logoutBtns = document.querySelectorAll('[id^="logout-btn"]');
+        
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const currentQuestionDisplay = document.getElementById('current-question');
+        const quizProgress = document.getElementById('quiz-progress');
+        const timerDisplay = document.querySelector('.timer');
+        
+        const resultTitle = document.getElementById('result-title');
+        const personalityType = document.getElementById('personality-type');
+        const personalitySubtitle = document.getElementById('personality-subtitle');
+        const traitsContainer = document.getElementById('traits-container');
+        const personalityQuote = document.getElementById('personality-quote');
+        const personalityDescription = document.getElementById('personality-description');
+        const strengthsList = document.getElementById('strengths-list');
+        const weaknessesList = document.getElementById('weaknesses-list');
+        const timeManagementTips = document.getElementById('time-management-tips');
+        const famousPeople = document.getElementById('famous-people');
+        const careers = document.getElementById('careers');
+        
+        const retakeBtn = document.getElementById('retake-btn');
+        const downloadBtn = document.getElementById('download-btn');
+        
+        const toast = document.getElementById('toast');
+        const toastMessage = document.getElementById('toast-message');
+        
+        const themeToggle = document.getElementById('theme-toggle');
+        const themeIcon = document.getElementById('theme-icon');
+        
+        // Data
+        const questions = [
+            {
+                question: "At a party, do you:",
+                options: [
+                    { text: "Stay with the group of people you know", trait: "I" },
+                    { text: "Interact with many people, including strangers", trait: "E" },
+                    { text: "Leave early to be alone", trait: "I" },
+                    { text: "Try to get to know everyone at the party", trait: "E" }
+                ]
+            },
+            {
+                question: "When starting a project, do you:",
+                options: [
+                    { text: "Carefully plan and organize all the details before starting", trait: "J" },
+                    { text: "Dive right in and figure things out as you go", trait: "P" },
+                    { text: "Make a loose plan but remain flexible", trait: "P" },
+                    { text: "Follow a strict schedule to complete the project", trait: "J" }
+                ]
+            },
+            {
+                question: "You're more likely to make decisions based on:",
+                options: [
+                    { text: "Logic and objective analysis", trait: "T" },
+                    { text: "Values and how others might be affected", trait: "F" },
+                    { text: "What seems most practical", trait: "T" },
+                    { text: "What feels right at the moment", trait: "F" }
+                ]
+            },
+            {
+                question: "When learning something new, you prefer:",
+                options: [
+                    { text: "Concrete facts and practical applications", trait: "S" },
+                    { text: "Understanding theories and future possibilities", trait: "N" },
+                    { text: "Hands-on experience", trait: "S" },
+                    { text: "Exploring abstract concepts", trait: "N" }
+                ]
+            },
+            {
+                question: "Your friends would describe you as:",
+                options: [
+                    { text: "Logical and straightforward", trait: "T" },
+                    { text: "Warm and considerate", trait: "F" },
+                    { text: "Practical and realistic", trait: "S" },
+                    { text: "Imaginative and creative", trait: "N" }
+                ]
+            },
+            {
+                question: "When working, you prefer:",
+                options: [
+                    { text: "A structured schedule with clear deadlines", trait: "J" },
+                    { text: "Flexibility to work when inspiration strikes", trait: "P" },
+                    { text: "A balance of structure and spontaneity", trait: "P" },
+                    { text: "Clear goals and organized plans", trait: "J" }
+                ]
+            },
+            {
+                question: "In a group discussion, are you more likely to:",
+                options: [
+                    { text: "Listen carefully and think before speaking", trait: "I" },
+                    { text: "Speak up often and readily share your thoughts", trait: "E" },
+                    { text: "Prefer one-on-one conversations", trait: "I" },
+                    { text: "Take charge of the conversation", trait: "E" }
+                ]
+            },
+            {
+                question: "When solving a problem, you:",
+                options: [
+                    { text: "Focus on the facts and evidence", trait: "S" },
+                    { text: "Look for patterns and underlying meanings", trait: "N" },
+                    { text: "Consider how similar problems were solved before", trait: "S" },
+                    { text: "Brainstorm creative alternatives", trait: "N" }
+                ]
+            },
+            {
+                question: "Which describes you better:",
+                options: [
+                    { text: "Focused and decisive", trait: "J" },
+                    { text: "Adaptable and spontaneous", trait: "P" },
+                    { text: "Organized and systematic", trait: "J" },
+                    { text: "Go-with-the-flow and flexible", trait: "P" }
+                ]
+            },
+            {
+                question: "When meeting someone new, do you:",
+                options: [
+                    { text: "Observe them before engaging in conversation", trait: "I" },
+                    { text: "Immediately start a conversation", trait: "E" },
+                    { text: "Wait for them to approach you", trait: "I" },
+                    { text: "Make an effort to draw them into discussion", trait: "E" }
+                ]
+            },
+            {
+                question: "Which is more important in a relationship:",
+                options: [
+                    { text: "Honesty and direct communication", trait: "T" },
+                    { text: "Harmony and emotional connection", trait: "F" },
+                    { text: "Practical considerations", trait: "T" },
+                    { text: "Understanding each other's feelings", trait: "F" }
+                ]
+            },
+            {
+                question: "When telling a story, do you:",
+                options: [
+                    { text: "Stick to the concrete facts", trait: "S" },
+                    { text: "Emphasize the overall meaning or moral", trait: "N" },
+                    { text: "Focus on exact details", trait: "S" },
+                    { text: "Highlight the big picture", trait: "N" }
+                ]
+            },
+            {
+                question: "Which vacation would you prefer:",
+                options: [
+                    { text: "A carefully planned itinerary with all activities scheduled", trait: "J" },
+                    { text: "A spontaneous trip where you decide as you go", trait: "P" },
+                    { text: "A mix of planned activities and free time", trait: "P" },
+                    { text: "A structured vacation where everything is taken care of", trait: "J" }
+                ]
+            },
+            {
+                question: "At work, you're more concerned with:",
+                options: [
+                    { text: "Getting the job done correctly", trait: "T" },
+                    { text: "How people feel about the work", trait: "F" },
+                    { text: "Following procedures and standards", trait: "T" },
+                    { text: "Maintaining positive relationships with colleagues", trait: "F" }
+                ]
+            },
+            {
+                question: "Which sounds more appealing:",
+                options: [
+                    { text: "Learning new skills that have immediate practical use", trait: "S" },
+                    { text: "Exploring ideas that might be useful in the future", trait: "N" },
+                    { text: "Mastering tangible, real-world abilities", trait: "S" },
+                    { text: "Understanding abstract concepts and theories", trait: "N" }
+                ]
+            }
+        ];
+        
+        const personalityTypes = {
+            "INTJ": {
+                name: "The Architect",
+                description: "INTJs are analytical problem-solvers, eager to improve systems and processes with their innovative ideas. They have a talent for seeing possibilities for improvement, whether at work, at home, or in themselves.",
+                quote: "Everything happens for a reason that's why everything will be okay.",
+                traits: [
+                    { emoji: "🧠", name: "Analytical" },
+                    { emoji: "🎯", name: "Strategic" },
+                    { emoji: "🤔", name: "Independent" },
+                    { emoji: "📚", name: "Knowledgeable" }
+                ],
+                strengths: [
+                    "Quick, imaginative, and strategic mind",
+                    "High self-confidence",
+                    "Independent and decisive",
+                    "Hard-working and determined"
+                ],
+                weaknesses: [
+                    "Can be overly analytical",
+                    "Perfectionist tendencies",
+                    "Can be dismissive of emotions",
+                    "May come across as arrogant"
+                ],
+                timeManagement: "INTJs should use their analytical skills to prioritize efficiently, but need to avoid perfectionism that can lead to procrastination. Time-blocking techniques work well.",
+                famous: [
+                    { name: "Elon Musk", image: "https://placehold.co/100x100?text=Elon+Musk" },
+                    { name: "Mark Zuckerberg", image: "https://placehold.co/100x100?text=Mark+Zuckerberg" },
+                    { name: "Friedrich Nietzsche", image: "https://placehold.co/100x100?text=Friedrich+Nietzsche" },
+                    { name: "Nikola Tesla", image: "https://placehold.co/100x100?text=Nikola+Tesla" }
+                ],
+                careers: [
+                    "Scientist",
+                    "Engineer",
+                    "Judge",
+                    "Systems Analyst",
+                    "University Professor"
+                ]
+            },
+            "INTP": {
+                name: "The Logician",
+                description: "INTPs are philosophical innovators, fascinated by logical analysis, systems, and design. They are preoccupied with theory, and search for the universal law behind everything they see.",
+                quote: "I think, therefore I am.",
+                traits: [
+                    { emoji: "🤔", name: "Logical" },
+                    { emoji: "🔍", name: "Analytical" },
+                    { emoji: "🧩", name: "Innovative" },
+                    { emoji: "🔮", name: "Visionary" }
+                ],
+                strengths: [
+                    "Original and creative thinkers",
+                    "Open-minded",
+                    "Objective and honest",
+                    "Enthusiastic about knowledge"
+                ],
+                weaknesses: [
+                    "Can be insensitive",
+                    "Second-guess themselves",
+                    "Struggle to follow rules",
+                    "Tendency towards procrastination"
+                ],
+                timeManagement: "INTPs should balance their love of theory with practical deadlines. Using productivity apps can help structure their innovative thinking.",
+                famous: [
+                    { name: "Albert Einstein", image: "https://placehold.co/100x100?text=Albert+Einstein" },
+                    { name: "Rene Descartes", image: "https://placehold.co/100x100?text=Rene+Descartes" },
+                    { name: "Charles Darwin", image: "https://placehold.co/100x100?text=Charles+Darwin" },
+                    { name: "Socrates", image: "https://placehold.co/100x100?text=Socrates" }
+                ],
+                careers: [
+                    "Mathematician",
+                    "Physicist",
+                    "Computer Programmer",
+                    "Architect",
+                    "Philosopher"
+                ]
+            },
+            "ENTJ": {
+                name: "The Commander",
+                description: "ENTJs are strategic leaders, motivated to organize change. They are quick to see inefficiency and conceptualize new solutions, and enjoy developing long-range plans to accomplish their vision.",
+                quote: "Lead me, follow me, or get out of my way.",
+                traits: [
+                    { emoji: "👑", name: "Leader" },
+                    { emoji: "💡", name: "Strategic" },
+                    { emoji: "📊", name: "Efficient" },
+                    { emoji: "🔝", name: "Ambitious" }
+                ],
+                strengths: [
+                    "Efficient and energetic",
+                    "Self-confident",
+                    "Strong-willed and decisive",
+                    "Excellent organizational skills"
+                ],
+                weaknesses: [
+                    "Stubborn and dominant",
+                    "Intolerant",
+                    "Impatient",
+                    "Can be insensitive"
+                ],
+                timeManagement: "ENTJs naturally excel at time management but should schedule relaxation time to avoid burnout. Delegation is key for efficiency.",
+                famous: [
+                    { name: "Steve Jobs", image: "https://placehold.co/100x100?text=Steve+Jobs" },
+                    { name: "Gordon Ramsay", image: "https://placehold.co/100x100?text=Gordon+Ramsay" },
+                    { name: "Margaret Thatcher", image: "https://placehold.co/100x100?text=Margaret+Thatcher" },
+                    { name: "Franklin D. Roosevelt", image: "https://placehold.co/100x100?text=FDR" }
+                ],
+                careers: [
+                    "CEO",
+                    "Military Officer",
+                    "Investment Banker",
+                    "Entrepreneur",
+                    "Politician"
+                ]
+            },
+            "ENTP": {
+                name: "The Debater",
+                description: "ENTPs are innovative inventors with an unquenchable thirst for knowledge. They see patterns everywhere and are good at understanding how things work, always searching for new concepts and possibilities.",
+                quote: "All progress is precarious, and the solution of one problem brings us face to face with another problem.",
+                traits: [
+                    { emoji: "💡", name: "Inventive" },
+                    { emoji: "🗣️", name: "Charismatic" },
+                    { emoji: "🤹", name: "Versatile" },
+                    { emoji: "🔀", name: "Adaptable" }
+                ],
+                strengths: [
+                    "Quick thinkers with strong verbal skills",
+                    "Excellent brainstormers",
+                    "Charismatic and inspiring",
+                    "Know a little about everything"
+                ],
+                weaknesses: [
+                    "Argumentative",
+                    "Insensitive",
+                    "Intolerant of routine",
+                    "Can lose focus easily"
+                ],
+                timeManagement: "ENTPs should set strict deadlines for projects and use techniques like the Pomodoro method to maintain focus.",
+                famous: [
+                    { name: "Thomas Edison", image: "https://placehold.co/100x100?text=Thomas+Edison" },
+                    { name: "Benjamin Franklin", image: "https://placehold.co/100x100?text=Benjamin+Franklin" },
+                    { name: "Voltaire", image: "https://placehold.co/100x100?text=Voltaire" },
+                    { name: "Richard Branson", image: "https://placehold.co/100x100?text=Richard+Branson" }
+                ],
+                careers: [
+                    "Inventor",
+                    "Attorney",
+                    "Marketer",
+                    "Consultant",
+                    "Entrepreneur"
+                ]
+            },
+            "INFJ": {
+                name: "The Advocate",
+                description: "INFJs are creative nurturers with a strong sense of personal integrity and a drive to help others realize their potential. They see helping others as their purpose in life.",
+                quote: "Love all, trust a few, do wrong to none.",
+                traits: [
+                    { emoji: "❤️", name: "Compassionate" },
+                    { emoji: "🖋️", name: "Insightful" },
+                    { emoji: "🤝", name: "Principled" },
+                    { emoji: "🎯", name: "Determined" }
+                ],
+                strengths: [
+                    "Creative and insightful",
+                    "Principled and passionate",
+                    "Determined and decisive",
+                    "Altruistic and idealistic"
+                ],
+                weaknesses: [
+                    "Sensitive to criticism",
+                    "Reluctant to open up",
+                    "Perfectionistic",
+                    "Can burn out easily"
+                ],
+                timeManagement: "INFJs should prioritize self-care and set boundaries when helping others. Time blocking with scheduled breaks helps maintain balance.",
+                famous: [
+                    { name: "Nelson Mandela", image: "https://placehold.co/100x100?text=Nelson+Mandela" },
+                    { name: "Mother Teresa", image: "https://placehold.co/100x100?text=Mother+Teresa" },
+                    { name: "Carl Jung", image: "https://placehold.co/100x100?text=Carl+Jung" },
+                    { name: "Jane Goodall", image: "https://placehold.co/100x100?text=Jane+Goodall" }
+                ],
+                careers: [
+                    "Counselor",
+                    "Writer",
+                    "Psychologist",
+                    "Human Resources",
+                    "Social Worker"
+                ]
+            },
+            "INFP": {
+                name: "The Mediator",
+                description: "INFPs are poetic nurturers who value authenticity. Guided by their principles rather than logic or practicality, they dream of helping people and making the world a better place.",
+                quote: "Be yourself; everyone else is already taken.",
+                traits: [
+                    { emoji: "🌷", name: "Idealistic" },
+                    { emoji: "🎨", name: "Creative" },
+                    { emoji: "🤗", name: "Empathetic" },
+                    { emoji: "✨", name: "Hopeful" }
+                ],
+                strengths: [
+                    "Empathetic and caring",
+                    "Creative and artistic",
+                    "Passionate and idealistic",
+                    "Open-minded and flexible"
+                ],
+                weaknesses: [
+                    "Too idealistic",
+                    "Takes criticism personally",
+                    "Difficult to get to know",
+                    "Can be overly emotional"
+                ],
+                timeManagement: "INFPs work best with flexible schedules that allow for creativity. Breaking projects into small steps with rewards helps maintain motivation.",
+                famous: [
+                    { name: "William Shakespeare", image: "https://placehold.co/100x100?text=Shakespeare" },
+                    { name: "J.R.R. Tolkien", image: "https://placehold.co/100x100?text=J.R.R.+Tolkien" },
+                    { name: "John Lennon", image: "https://placehold.co/100x100?text=John+Lennon" },
+                    { name: "Princess Diana", image: "https://placehold.co/100x100?text=Princess+Diana" }
+                ],
+                careers: [
+                    "Writer",
+                    "Artist",
+                    "Psychologist",
+                    "Musician",
+                    "Social Worker"
+                ]
+            },
+            "ENFJ": {
+                name: "The Protagonist",
+                description: "ENFJs are natural-born leaders, full of passion and charisma. They find it natural and easy to communicate with others, and their great people skills allow them to inspire those around them.",
+                quote: "The purpose of life is not to be happy. It is to be useful, to be honorable, to be compassionate, to have it make some difference that you have lived and lived well.",
+                traits: [
+                    { emoji: "🤝", name: "Charismatic" },
+                    { emoji: "🗣️", name: "Persuasive" },
+                    { emoji: "❤️", name: "Empathetic" },
+                    { emoji: "🌟", name: "Inspiring" }
+                ],
+                strengths: [
+                    "Natural leaders",
+                    "Reliable and dependable",
+                    "Persuasive and charismatic",
+                    "Empathetic and caring"
+                ],
+                weaknesses: [
+                    "Overly idealistic",
+                    "Overly sensitive",
+                    "Flattery can manipulate them",
+                    "Can be overly selfless"
+                ],
+                timeManagement: "ENFJs should schedule time for themselves amidst helping others. Setting clear priorities and learning to say no are important skills.",
+                famous: [
+                    { name: "Barack Obama", image: "https://placehold.co/100x100?text=Barack+Obama" },
+                    { name: "Oprah Winfrey", image: "https://placehold.co/100x100?text=Oprah+Winfrey" },
+                    { name: "Martin Luther King Jr.", image: "https://placehold.co/100x100?text=MLK" },
+                    { name: "Tony Robbins", image: "https://placehold.co/100x100?text=Tony+Robbins" }
+                ],
+                careers: [
+                    "Teacher",
+                    "Counselor",
+                    "Human Resources",
+                    "Sales Representative",
+                    "Public Relations"
+                ]
+            },
+            "ENFP": {
+                name: "The Campaigner",
+                description: "ENFPs are enthusiastic, creative, and sociable free spirits who can always find a reason to smile. These lively personalities love helping others see life as an exciting journey full of possibilities.",
+                quote: "Your work is going to fill a large part of your life, and the only way to be truly satisfied is to do what you believe is great work.",
+                traits: [
+                    { emoji: "✨", name: "Enthusiastic" },
+                    { emoji: "🎭", name: "Creative" },
+                    { emoji: "🌍", name: "Sociable" },
+                    { emoji: "💫", name: "Energetic" }
+                ],
+                strengths: [
+                    "Curious and perceptive",
+                    "Excellent communicators",
+                    "Enthusiastic and energetic",
+                    "Very popular and friendly"
+                ],
+                weaknesses: [
+                    "Can be disorganized",
+                    "Overly optimistic",
+                    "Struggle with focus",
+                    "Overthink things"
+                ],
+                timeManagement: "ENFPs should use timers and reminders to stay on track. Breaking projects into smaller, exciting chunks helps maintain engagement.",
+                famous: [
+                    { name: "Walt Disney", image: "https://placehold.co/100x100?text=Walt+Disney" },
+                    { name: "Robin Williams", image: "https://placehold.co/100x100?text=Robin+Williams" },
+                    { name: "Mark Twain", image: "https://placehold.co/100x100?text=Mark+Twain" },
+                    { name: "Ellen DeGeneres", image: "https://placehold.co/100x100?text=Ellen+DeGeneres" }
+                ],
+                careers: [
+                    "Actor",
+                    "Journalist",
+                    "Counselor",
+                    "Entrepreneur",
+                    "Social Worker"
+                ]
+            },
+            "ISTJ": {
+                name: "The Logistician",
+                description: "ISTJs are practical and fact-minded individuals, whose reliability cannot be doubted. They are thorough, responsible, and dependable, valuing tradition and loyalty.",
+                quote: "Duty, honor, respect. Here's how I run my life.",
+                traits: [
+                    { emoji: "📏", name: "Practical" },
+                    { emoji: "🏛️", name: "Traditional" },
+                    { emoji: "📝", name: "Organized" },
+                    { emoji: "🤝", name: "Responsible" }
+                ],
+                strengths: [
+                    "Honest and direct",
+                    "Strong-willed and dutiful",
+                    "Very responsible",
+                    "Calm and practical"
+                ],
+                weaknesses: [
+                    "Stubborn",
+                    "Judgmental",
+                    "Insensitive",
+                    "Often blame themselves"
+                ],
+                timeManagement: "ISTJs naturally excel at time management with their structured approach. They should schedule occasional breaks to avoid rigidity.",
+                famous: [
+                    { name: "George Washington", image: "https://placehold.co/100x100?text=George+Washington" },
+                    { name: "Angela Merkel", image: "https://placehold.co/100x100?text=Angela+Merkel" },
+                    { name: "Elizabeth II", image: "https://placehold.co/100x100?text=Queen+Elizabeth+II" },
+                    { name: "Warren Buffett", image: "https://placehold.co/100x100?text=Warren+Buffett" }
+                ],
+                careers: [
+                    "Accountant",
+                    "Military Officer",
+                    "Police Officer",
+                    "Judge",
+                    "Banker"
+                ]
+            },
+            "ISFJ": {
+                name: "The Defender",
+                description: "ISFJs are industrious caretakers, loyal to traditions and organizations. They are practical and compassionate, and their kindness and factual knowledge make them highly capable.",
+                quote: "To the world you may be just one person, but to one person you may be the world.",
+                traits: [
+                    { emoji: "🛡️", name: "Protective" },
+                    { emoji: "🏥", name: "Supportive" },
+                    { emoji: "🧵", name: "Meticulous" },
+                    { emoji: "🤲", name: "Compassionate" }
+                ],
+                strengths: [
+                    "Supportive and reliable",
+                    "Patient and practical",
+                    "Good practical skills",
+                    "Thorough and responsible"
+                ],
+                weaknesses: [
+                    "Humble and shy",
+                    "Take things too personally",
+                    "Hide their feelings",
+                    "Overburden themselves"
+                ],
+                timeManagement: "ISFJs should balance helping others with self-care. Using calendars and checklists helps them stay organized while managing multiple responsibilities.",
+                famous: [
+                    { name: "Rosa Parks", image: "https://placehold.co/100x100?text=Rosa+Parks" },
+                    { name: "Fred Rogers", image: "https://placehold.co/100x100?text=Mr.+Rogers" },
+                    { name: "Vincent van Gogh", image: "https://placehold.co/100x100?text=Vincent+van+Gogh" },
+                    { name: "Kate Middleton", image: "https://placehold.co/100x100?text=Kate+Middleton" }
+                ],
+                careers: [
+                    "Nurse",
+                    "Teacher",
+                    "Social Worker",
+                    "Accountant",
+                    "Administrator"
+                ]
+            },
+            "ESTJ": {
+                name: "The Executive",
+                description: "ESTJs are hard-working traditionalists, eager to take charge in organizing projects and people. Orderly, they like to get things done, and tend to go about projects in a systematic, methodical way.",
+                quote: "The buck stops here.",
+                traits: [
+                    { emoji: "⚖️", name: "Structured" },
+                    { emoji: "👔", name: "Dedicated" },
+                    { emoji: "🗓️", name: "Organized" },
+                    { emoji: "🏆", name: "Confident" }
+                ],
+                strengths: [
+                    "Dedicated and responsible",
+                    "Loyal and patient",
+                    "Direct and honest",
+                    "Strong leadership skills"
+                ],
+                weaknesses: [
+                    "Inflexible and stubborn",
+                    "Uncomfortable with change",
+                    "Difficulty relaxing",
+                    "Can be judgmental"
+                ],
+                timeManagement: "ESTJs naturally manage time well with their structured approach. They should schedule downtime to prevent burnout from overworking.",
+                famous: [
+                    { name: "George W. Bush", image: "https://placehold.co/100x100?text=George+W+Bush" },
+                    { name: "Lyndon B. Johnson", image: "https://placehold.co/100x100?text=LBJ" },
+                    { name: "Judge Judy", image: "https://placehold.co/100x100?text=Judge+Judy" },
+                    { name: "Frank Sinatra", image: "https://placehold.co/100x100?text=Frank+Sinatra" }
+                ],
+                careers: [
+                    "Military Officer",
+                    "Police Officer",
+                    "Judge",
+                    "Project Manager",
+                    "Financial Officer"
+                ]
+            },
+            "ESFJ": {
+                name: "The Consul",
+                description: "ESFJs are conscientious helpers, sensitive to the needs of others and energetically dedicated to their responsibilities. They are good at creating and maintaining a secure, stable environment.",
+                quote: "The best way to find yourself is to lose yourself in the service of others.",
+                traits: [
+                    { emoji: "❤️", name: "Caring" },
+                    { emoji: "🤗", name: "Sociable" },
+                    { emoji: "🎯", name: "Reliable" },
+                    { emoji: "🏡", name: "Harmonious" }
+                ],
+                strengths: [
+                    "Strong practical skills",
+                    "Very loyal",
+                    "Sensitive and warm",
+                    "Enjoy creating order"
+                ],
+                weaknesses: [
+                    "Worry too much",
+                    "Very sensitive",
+                    "Reluctant to change",
+                    "Too selfless"
+                ],
+                timeManagement: "ESFJs should schedule time for themselves amidst caring for others. Setting boundaries and learning to delegate can improve their efficiency.",
+                famous: [
+                    { name: "Bill Clinton", image: "https://placehold.co/100x100?text=Bill+Clinton" },
+                    { name: "Taylor Swift", image: "https://placehold.co/100x100?text=Taylor+Swift" },
+                    { name: "Dolly Parton", image: "https://placehold.co/100x100?text=Dolly+Parton" },
+                    { name: "Jennifer Garner", image: "https://placehold.co/100x100?text=Jennifer+Garner" }
+                ],
+                careers: [
+                    "Teacher",
+                    "Nurse",
+                    "Child Care",
+                    "Counselor",
+                    "Office Manager"
+                ]
+            },
+            "ISTP": {
+                name: "The Virtuoso",
+                description: "ISTPs are observant artisans with an understanding of mechanics and an interest in troubleshooting. They approach their environments with a flexible logic, focusing on efficient results.",
+                quote: "Do not fear to be eccentric in opinion, for every opinion now accepted was once eccentric.",
+                traits: [
+                    { emoji: "🔧", name: "Mechanical" },
+                    { emoji: "🛠️", name: "Practical" },
+                    { emoji: "🧩", name: "Adaptable" },
+                    { emoji: "🏎️", name: "Thrill-seeking" }
+                ],
+                strengths: [
+                    "Optimistic and energetic",
+                    "Creative and practical",
+                    "Spontaneous and rational",
+                    "Great in a crisis"
+                ],
+                weaknesses: [
+                    "Private and reserved",
+                    "Insensitive",
+                    "Stubborn",
+                    "Can be risky"
+                ],
+                timeManagement: "ISTPs should use their problem-solving skills to prioritize tasks efficiently. Breaking projects into smaller, hands-on challenges helps maintain engagement.",
+                famous: [
+                    { name: "Bruce Lee", image: "https://placehold.co/100x100?text=Bruce+Lee" },
+                    { name: "Amelia Earhart", image: "https://placehold.co/100x100?text=Amelia+Earhart" },
+                    { name: "Steve Irwin", image: "https://placehold.co/100x100?text=Steve+Irwin" },
+                    { name: "Michael Jordan", image: "https://placehold.co/100x100?text=Michael+Jordan" }
+                ],
+                careers: [
+                    "Mechanic",
+                    "Police Officer",
+                    "Pilot",
+                    "Engineer",
+                    "Carpenter"
+                ]
+            },
+            "ISFP": {
+                name: "The Adventurer",
+                description: "ISFPs are sensitive artists who prefer the simple to the complicated, enjoying the present moment. They are flexible and spontaneous, quietly enjoying life as it happens.",
+                quote: "Don't think about making art, just get it done.",
+                traits: [
+                    { emoji: "🎨", name: "Artistic" },
+                    { emoji: "🌱", name: "Gentle" },
+                    { emoji: "⏱️", name: "Present-Focused" },
+                    { emoji: "🏞️", name: "Free-Spirited" }
+                ],
+                strengths: [
+                    "Charming and sympathetic",
+                    "Imaginative and passionate",
+                    "Curious and open-minded",
+                    "Artistic and creative"
+                ],
+                weaknesses: [
+                    "Overly competitive",
+                    "Unpredictable",
+                    "Avoid conflict",
+                    "Can feel misunderstood"
+                ],
+                timeManagement: "ISFPs should embrace their spontaneous nature while setting small milestones for projects. Visual planning tools appeal to their artistic side.",
+                famous: [
+                    { name: "Marilyn Monroe", image: "https://placehold.co/100x100?text=Marilyn+Monroe" },
+                    { name: "Jimi Hendrix", image: "https://placehold.co/100x100?text=Jimi+Hendrix" },
+                    { name: "Wolfgang Amadeus Mozart", image: "https://placehold.co/100x100?text=Mozart" },
+                    { name: "Lady Gaga", image: "https://placehold.co/100x100?text=Lady+Gaga" }
+                ],
+                careers: [
+                    "Artist",
+                    "Musician",
+                    "Chef",
+                    "Designer",
+                    "Physical Therapist"
+                ]
+            },
+            "ESTP": {
+                name: "The Entrepreneur",
+                description: "ESTPs are perceptive explorers who enjoy taking risks and living on the edge. They typically see life as a big party where they're the life of the party, thriving in dynamic environments.",
+                quote: "Life is either a daring adventure or nothing at all.",
+                traits: [
+                    { emoji: "🎲", name: "Daring" },
+                    { emoji: "🎯", name: "Direct" },
+                    { emoji: "🔄", name: "Adaptable" },
+                    { emoji: "💫", name: "Energetic" }
+                ],
+                strengths: [
+                    "Risk-takers",
+                    "Perceptive",
+                    "Original",
+                    "Excellent in emergencies"
+                ],
+                weaknesses: [
+                    "Impatient",
+                    "Insensitive",
+                    "Can be defiant",
+                    "May ignore consequences"
+                ],
+                timeManagement: "ESTPs should embrace their dynamic energy while using alarms and deadlines to maintain focus. Breaking projects into competitive challenges can help.",
+                famous: [
+                    { name: "Ernest Hemingway", image: "https://placehold.co/100x100?text=Ernest+Hemingway" },
+                    { name: "Madonna", image: "https://placehold.co/100x100?text=Madonna" },
+                    { name: "Donald Trump", image: "https://placehold.co/100x100?text=Donald+Trump" },
+                    { name: "Jack Nicholson", image: "https://placehold.co/100x100?text=Jack+Nicholson" }
+                ],
+                careers: [
+                    "Entrepreneur",
+                    "Sales Representative",
+                    "Stockbroker",
+                    "Athlete",
+                    "Firefighter"
+                ]
+            },
+            "ESFP": {
+                name: "The Entertainer",
+                description: "ESFPs are vivacious performers who love life and are determined to make the most of every moment. They are spontaneous, energetic, and fun-loving, taking pleasure in the experiences they create.",
+                quote: "Happiness is not something you postpone for the future; it is something you design for the present.",
+                traits: [
+                    { emoji: "🎭", name: "Dramatic" },
+                    { emoji: "🎉", name: "Fun-loving" },
+                    { emoji: "👯", name: "Sociable" },
+                    { emoji: "✨", name: "Charming" }
+                ],
+                strengths: [
+                    "Original and bold",
+                    "Practical and observant",
+                    "Excellent people skills",
+                    "Show a caring nature"
+                ],
+                weaknesses: [
+                    "Sensitive to criticism",
+                    "Poor long-term planners",
+                    "Can be dramatic",
+                    "May avoid serious issues"
+                ],
+                timeManagement: "ESFPs should balance spontaneity with scheduled responsibilities. Using visual reminders and short-term goals helps maintain productivity.",
+                famous: [
+                    { name: "Elvis Presley", image: "https://placehold.co/100x100?text=Elvis+Presley" },
+                    { name: "Miley Cyrus", image: "https://placehold.co/100x100?text=Miley+Cyrus" },
+                    { name: "Jamie Oliver", image: "https://placehold.co/100x100?text=Jamie+Oliver" },
+                    { name: "Will Smith", image: "https://placehold.co/100x100?text=Will+Smith" }
+                ],
+                careers: [
+                    "Performer",
+                    "Event Planner",
+                    "Tour Guide",
+                    "Public Relations",
+                    "Child Care"
+                ]
+            }
+        };
+        
+        // App State
+        let currentUser = null;
+        let currentSection = 'login';
+        let currentQuestionIndex = 0;
+        let answers = [];
+        let timerInterval = null;
+        let timeLeft = 600; // 10 minutes in seconds
+        
+        // Initialize the app
+        function init() {
+            // Check for saved theme preference
+            if (localStorage.getItem('theme') === 'dark') {
+                document.body.classList.add('dark');
+                themeIcon.textContent = '☀️';
+            }
+            
+            // Check if user is already logged in
+            const user = localStorage.getItem('user');
+            if (user) {
+                currentUser = user;
+                showWelcomeScreen();
+            }
+            
+            updateActiveSection();
+            
+            // Event Listeners
+            themeToggle.addEventListener('click', toggleTheme);
+            showSignup.addEventListener('click', function(e) {
+                e.preventDefault();
+                loginForm.classList.add('hidden');
+                signupForm.classList.remove('hidden');
+            });
+            
+            showLogin.addEventListener('click', function(e) {
+                e.preventDefault();
+                signupForm.classList.add('hidden');
+                loginForm.classList.remove('hidden');
+            });
+            
+            loginForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                handleLogin();
+            });
+            
+            signupForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                handleSignup();
+            });
+            
+            startQuizBtn.addEventListener('click', startQuiz);
+            
+            logoutBtns.forEach(btn => {
+                btn.addEventListener('click', logout);
+            });
+            
+            prevBtn.addEventListener('click', showPreviousQuestion);
+            nextBtn.addEventListener('click', showNextQuestion);
+            
+            retakeBtn.addEventListener('click', resetTest);
+            downloadBtn.addEventListener('click', downloadResults);
+            
+            // Initialize quiz if we're on that section (for page refreshes)
+            if (currentSection === 'quiz') {
+                setupQuestion();
+                startTimer();
+            }
+            
+            // If somehow on results page with no answers, go back to welcome
+            if (currentSection === 'results' && answers.length === 0) {
+                showWelcomeScreen();
+            } else if (currentSection === 'results') {
+                showResults();
+            }
+        }
+        
+        // Theme Management
+        function toggleTheme() {
+            document.body.classList.toggle('dark');
+            if (document.body.classList.contains('dark')) {
+                localStorage.setItem('theme', 'dark');
+                themeIcon.textContent = '☀️';
+            } else {
+                localStorage.setItem('theme', 'light');
+                themeIcon.textContent = '🌙';
+            }
+        }
+        
+        // User Management
+        function handleLogin() {
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+            const rememberMe = document.getElementById('remember-me').checked;
+            
+            // Simple validation
+            if (!username || !password) {
+                document.getElementById('login-error').textContent = 'Please enter both username and password';
+                document.getElementById('login-error').classList.remove('hidden');
+                return;
+            }
+            
+            // Simulate login process (no real authentication in this demo)
+            currentUser = username;
+            
+            if (rememberMe) {
+                localStorage.setItem('user', username);
+            }
+            
+            showWelcomeScreen();
+            document.getElementById('login-error').classList.add('hidden');
+        }
+        
+        function handleSignup() {
+            const username = document.getElementById('new-username').value.trim();
+            const password = document.getElementById('new-password').value;
+            const confirmPassword = document.getElementById('confirm-password').value;
+            
+            // Simple validation
+            if (!username || !password || !confirmPassword) {
+                document.getElementById('login-error').textContent = 'Please fill in all fields';
+                document.getElementById('login-error').classList.remove('hidden');
+                return;
+            }
+            
+            if (password !== confirmPassword) {
+                document.getElementById('login-error').textContent = 'Passwords do not match';
+                document.getElementById('login-error').classList.remove('hidden');
+                return;
+            }
+            
+            // Simulate signup and auto-login
+            currentUser = username;
+            localStorage.setItem('user', username);
+            
+            showWelcomeScreen();
+            document.getElementById('login-error').classList.add('hidden');
+        }
+        
+        function logout() {
+            currentUser = null;
+            localStorage.removeItem('user');
+            showLoginScreen();
+        }
+        
+        // Section Navigation
+        function updateActiveSection() {
+            // Hide all sections
+            document.querySelectorAll('.content-section').forEach(section => {
+                section.classList.remove('active-section');
+            });
+            
+            // Show active section
+            document.getElementById(`${currentSection}-section`).classList.add('active-section');
+        }
+        
+        function showLoginScreen() {
+            currentSection = 'login';
+            document.getElementById('username').value = '';
+            document.getElementById('password').value = '';
+            updateActiveSection();
+        }
+        
+        function showWelcomeScreen() {
+            currentSection = 'welcome';
+            updateActiveSection();
+        }
+        
+        function startQuiz() {
+            currentSection = 'quiz';
+            currentQuestionIndex = 0;
+            answers = [];
+            setupQuestion();
+            startTimer();
+            updateActiveSection();
+        }
+        
+        function showResults() {
+            currentSection = 'results';
+            calculateResults();
+            updateActiveSection();
+        }
+        
+        // Quiz Functions
+        function setupQuestion() {
+            // Update progress
+            currentQuestionDisplay.textContent = currentQuestionIndex + 1;
+            quizProgress.style.width = `${(currentQuestionIndex / questions.length) * 100}%`;
+            
+            // Show/hide navigation buttons
+            prevBtn.classList.toggle('hidden', currentQuestionIndex === 0);
+            nextBtn.textContent = currentQuestionIndex === questions.length - 1 ? 'Submit' : 'Next';
+            
+            // Set question text
+            questionText.textContent = questions[currentQuestionIndex].question;
+            
+            // Clear and set options
+            optionsContainer.innerHTML = '';
+            questions[currentQuestionIndex].options.forEach((option, index) => {
+                const optionElement = document.createElement('div');
+                optionElement.className = 'flex items-center p-4 border border-gray-300 rounded-lg cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700';
+                
+                const radio = document.createElement('div');
+                radio.className = 'w-5 h-5 rounded-full border border-gray-400 mr-3 flex items-center justify-center';
+                
+                const radioInner = document.createElement('div');
+                radioInner.className = 'w-3 h-3 rounded-full bg-indigo-600 hidden';
+                radio.appendChild(radioInner);
+                
+                if (answers[currentQuestionIndex] === index) {
+                    radioInner.classList.remove('hidden');
+                    optionElement.classList.add('bg-indigo-50', 'dark:bg-gray-700');
+                }
+                
+                const optionText = document.createElement('span');
+                optionText.textContent = option.text;
+                
+                optionElement.appendChild(radio);
+                optionElement.appendChild(optionText);
+                
+                optionElement.addEventListener('click', () => {
+                    // Deselect all options
+                    document.querySelectorAll('#options-container > div').forEach(opt => {
+                        opt.classList.remove('bg-indigo-50', 'dark:bg-gray-700');
+                        opt.querySelector('div > div').classList.add('hidden');
+                    });
+                    
+                    // Select this option
+                    optionElement.classList.add('bg-indigo-50', 'dark:bg-gray-700');
+                    radioInner.classList.remove('hidden');
+                    
+                    // Save answer
+                    answers[currentQuestionIndex] = index;
+                });
+                
+                optionsContainer.appendChild(optionElement);
+            });
+        }
+        
+        function showPreviousQuestion() {
+            if (currentQuestionIndex > 0) {
+                currentQuestionIndex--;
+                setupQuestion();
+            }
+        }
+        
+        function showNextQuestion() {
+            if (answers[currentQuestionIndex] === undefined) {
+                showToast('Please select an answer before proceeding');
+                return;
+            }
+            
+            if (currentQuestionIndex < questions.length - 1) {
+                currentQuestionIndex++;
+                setupQuestion();
+            } else {
+                submitQuiz();
+            }
+        }
+        
+        function startTimer() {
+            // Clear any existing timer
+            if (timerInterval) {
+                clearInterval(timerInterval);
+            }
+            
+            timeLeft = 600; // Reset to 10 minutes
+            updateTimerDisplay();
+            
+            // Start new timer
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay();
+                
+                // Show warning when time is low
+                if (timeLeft === 60) {
+                    showToast('Only 1 minute remaining!');
+                    timerDisplay.classList.add('timer-warning');
+                }
+                
+                // Time's up!
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    timerDisplay.textContent = "Time's up!";
+                    showToast('Time has expired! Submitting your answers...');
+                    setTimeout(submitQuiz, 2000);
+                }
+            }, 1000);
+        }
+        
+        function updateTimerDisplay() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            timerDisplay.textContent = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+        }
+        
+        function submitQuiz() {
+            // Clear timer
+            clearInterval(timerInterval);
+            
+            // Show submitting toast
+            showToast('Calculating your results...');
+            
+            // Simulate processing delay
+            setTimeout(() => {
+                showResults();
+            }, 1500);
+        }
+        
+        function calculateResults() {
+            // Count responses for each trait (E/I, S/N, T/F, J/P)
+            const traitCounts = {
+                E: 0, I: 0,
+                S: 0, N: 0,
+                T: 0, F: 0,
+                J: 0, P: 0
+            };
+            
+            answers.forEach((answerIndex, questionIndex) => {
+                const selectedTrait = questions[questionIndex].options[answerIndex].trait;
+                traitCounts[selectedTrait]++;
+            });
+            
+            // Determine personality type (e.g., ENFP)
+            const personalityType = [
+                traitCounts.E > traitCounts.I ? 'E' : 'I',
+                traitCounts.S > traitCounts.N ? 'S' : 'N',
+                traitCounts.T > traitCounts.F ? 'T' : 'F',
+                traitCounts.J > traitCounts.P ? 'J' : 'P'
+            ].join('');
+            
+            // Display results from our personalityTypes data
+            displayPersonalityResults(personalityType);
+        }
+        
+        function displayPersonalityResults(type) {
+            const personality = personalityTypes[type];
+            
+            // Set basic info
+            personalityType.textContent = type;
+            personalitySubtitle.textContent = `"${personality.name}"`;
+            personalityDescription.textContent = personality.description;
+            personalityQuote.textContent = personality.quote;
+            
+            // Set traits
+            traitsContainer.innerHTML = '';
+            personality.traits.forEach(trait => {
+                const traitElement = document.createElement('div');
+                traitElement.className = 'personality-trait';
+                traitElement.innerHTML = `${trait.emoji} ${trait.name}`;
+                traitsContainer.appendChild(traitElement);
+            });
+            
+            // Set strengths and weaknesses
+            strengthsList.innerHTML = '';
+            personality.strengths.forEach(strength => {
+                const li = document.createElement('li');
+                li.textContent = strength;
+                strengthsList.appendChild(li);
+            });
+            
+            weaknessesList.innerHTML = '';
+            personality.weaknesses.forEach(weakness => {
+                const li = document.createElement('li');
+                li.textContent = weakness;
+                weaknessesList.appendChild(li);
+            });
+            
+            // Set time management tips
+            timeManagementTips.textContent = personality.timeManagement;
+            
+            // Set famous people
+            famousPeople.innerHTML = '';
+            personality.famous.forEach(person => {
+                const personElement = document.createElement('div');
+                personElement.className = 'text-center';
+                
+                const img = document.createElement('img');
+                img.src = person.image;
+                img.alt = `Portrait of ${person.name}`;
+                img.className = 'w-20 h-20 rounded-full mx-auto mb-2 object-cover';
+                img.onerror = "this.src='https://placehold.co/100x100?text=Person'";
+                
+                const name = document.createElement('div');
+                name.className = 'text-sm';
+                name.textContent = person.name;
+                
+                personElement.appendChild(img);
+                personElement.appendChild(name);
+                famousPeople.appendChild(personElement);
+            });
+            
+            // Set careers
+            careers.innerHTML = '';
+            personality.careers.forEach(career => {
+                const careerElement = document.createElement('div');
+                careerElement.className = 'text-center p-2 bg-gray-100 dark:bg-gray-700 rounded-lg';
+                careerElement.textContent = career;
+                careers.appendChild(careerElement);
+            });
+        }
+        
+        function resetTest() {
+            // Return to welcome screen
+            showWelcomeScreen();
+        }
+        
+        function downloadResults() {
+            showToast('Downloading results as PDF... (simulated in this demo)');
+            // In a real implementation, you would use a library like jsPDF to generate a PDF
+        }
+        
+        // UI Helpers
+        function showToast(message) {
+            toastMessage.textContent = message;
+            toast.classList.add('show');
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+        
+        // Initialize the app
+        init();
+    </script>
+</body>
+</html>
